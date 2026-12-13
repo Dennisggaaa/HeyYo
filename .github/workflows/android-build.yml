@@ -19,6 +19,9 @@ jobs:
   build:
     runs-on: ubuntu-24.04
     timeout-minutes: 50
+    env:
+      ANDROID_HOME: /usr/local/lib/android/sdk
+      ANDROID_SDK_ROOT: /usr/local/lib/android/sdk
     steps:
       - uses: actions/checkout@v4
 
@@ -27,12 +30,12 @@ jobs:
           distribution: temurin
           java-version: "17"
 
-      - uses: android-actions/setup-android@v3
-
       - name: Install Android SDK
         run: |
-          yes | sdkmanager --licenses >/dev/null
-          sdkmanager --install "platform-tools" "platforms;android-35" "build-tools;35.0.0"
+          SDKMANAGER="$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager"
+          test -x "$SDKMANAGER"
+          yes | "$SDKMANAGER" --sdk_root="$ANDROID_HOME" --licenses >/dev/null
+          "$SDKMANAGER" --sdk_root="$ANDROID_HOME" --install "platform-tools" "platforms;android-35" "build-tools;35.0.0"
 
       - uses: gradle/actions/setup-gradle@v4
         with:
@@ -56,7 +59,7 @@ jobs:
         run: |
           shopt -s globstar nullglob
           apks=(HeyYoSwing/app/build/outputs/apk/**/*.apk)
-          if (("${#apks[@]}" != 2)); then
+          if [ "${#apks[@]}" -ne 2 ]; then
             printf 'Expected debug and release APKs, found %s\n' "${#apks[@]}" >&2
             printf '%s\n' "${apks[@]}" >&2
             exit 1
