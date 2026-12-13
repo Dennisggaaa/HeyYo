@@ -2,6 +2,10 @@ name: Android APK Build
 on:
   push:
     branches: [main]
+    paths:
+      - "source/**"
+      - ".github/workflows/android-build.yml"
+      - "README.md"
   workflow_dispatch:
 permissions:
   contents: read
@@ -23,23 +27,22 @@ jobs:
         run: sdkmanager "platforms;android-35" "build-tools;35.0.0"
       - name: Unpack source snapshot
         run: |
-          base64 --decode HeyYoSwing-source.zip.b64 > source.zip
-          mkdir project
-          unzip -q source.zip -d project
-          test -f project/HeyYoSwing/gradlew
+          cat source/part-*.b64 | base64 --decode > source.tar.xz
+          tar -xJf source.tar.xz
+          test -f HeyYoSwing/gradlew
       - name: Bootstrap Gradle wrapper
-        working-directory: project/HeyYoSwing
+        working-directory: HeyYoSwing
         run: |
           chmod +x gradlew
           curl --fail --location https://raw.githubusercontent.com/gradle/gradle/v8.9.0/gradle/wrapper/gradle-wrapper.jar --output gradle/wrapper/gradle-wrapper.jar
       - name: Run JVM tests and build APKs
-        working-directory: project/HeyYoSwing
+        working-directory: HeyYoSwing
         run: ./gradlew testDebugUnitTest assembleDebug assembleRelease --stacktrace
       - name: Upload APKs
         uses: actions/upload-artifact@v4
         with:
           name: HeyYoSwing-APKs-${{ github.run_number }}
           path: |
-            project/HeyYoSwing/app/build/outputs/apk/**/*.apk
+            HeyYoSwing/app/build/outputs/apk/**/*.apk
           if-no-files-found: error
           retention-days: 30
